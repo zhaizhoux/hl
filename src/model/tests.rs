@@ -1136,3 +1136,42 @@ fn test_displaced_alias_keeps_custom_field_order(#[case] input: &str) {
         ["@timestamp", "request"]
     );
 }
+
+#[rstest]
+#[case::flat(
+    vec!["a".into(), "b".into(), "a".into()],
+    br#"{"msg":"m","a":"A","b":"B"}"#,
+    Some("A"),
+    vec!["b"]
+)]
+#[case::nested_json(
+    vec!["x.a".into(), "x.b".into(), "x.a".into()],
+    br#"{"msg":"m","x":{"a":"A","b":"B"}}"#,
+    Some("A"),
+    vec!["x"]
+)]
+#[case::dotted_flat(
+    vec!["x.a".into(), "x.b".into(), "x.a".into()],
+    br#"{"msg":"m","x.a":"A","x.b":"B"}"#,
+    Some("A"),
+    vec!["x.b"]
+)]
+fn test_duplicate_predefined_field_name_keeps_first_priority(
+    #[case] names: Vec<String>,
+    #[case] input: &[u8],
+    #[case] expected_logger: Option<&str>,
+    #[case] expected_fields: Vec<&str>,
+) {
+    let predefined = PredefinedFields {
+        logger: Field::new(names).into(),
+        ..Default::default()
+    };
+    let parser = Parser::new(ParserSettings::new(&predefined, [], None));
+    let raw = RawRecord::parser().parse(input).next().unwrap().unwrap();
+    let record = parser.parse(&raw.record);
+    assert_eq!(record.logger, expected_logger);
+    assert_eq!(
+        record.fields().map(|(key, _)| *key).collect::<Vec<_>>(),
+        expected_fields
+    );
+}

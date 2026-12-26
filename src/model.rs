@@ -647,7 +647,10 @@ impl ParserSettings {
     }
 
     fn build_block_for_name(&mut self, n: usize, name: &str, settings: FieldSettings, priority: usize) {
-        self.blocks[n].fields.insert(name.to_owned(), (settings, priority));
+        self.blocks[n]
+            .fields
+            .entry(name.to_owned())
+            .or_insert((settings, priority));
         let mut remainder = name;
         while let Some(k) = remainder.rfind('.') {
             let (name, nested) = name.split_at(k);
