@@ -946,3 +946,33 @@ fn test_empty_tags_allowed() {
 
     assert!(theme.tags.is_empty(), "Theme with empty tags array should have no tags");
 }
+
+#[test]
+fn test_theme_schemas_match_tag_variants() {
+    #[derive(serde::Deserialize)]
+    struct Schema {
+        #[serde(rename = "$defs")]
+        defs: Defs,
+    }
+    #[derive(serde::Deserialize)]
+    struct Defs {
+        tag: TagDef,
+    }
+    #[derive(serde::Deserialize)]
+    struct TagDef {
+        #[serde(rename = "enum")]
+        values: Vec<String>,
+    }
+
+    let expected: Vec<String> = enumset::EnumSet::<Tag>::all().iter().map(|t| t.to_string()).collect();
+    for (name, raw) in [
+        ("v0", include_str!("../../../schema/json/theme.schema.v0.json")),
+        ("v1", include_str!("../../../schema/json/theme.schema.v1.json")),
+    ] {
+        let schema: Schema = json::from_str(raw).expect("valid theme JSON schema");
+        assert_eq!(
+            schema.defs.tag.values, expected,
+            "{name} theme schema tag enum must match Tag variants"
+        );
+    }
+}

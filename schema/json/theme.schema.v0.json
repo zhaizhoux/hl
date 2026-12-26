@@ -36,7 +36,7 @@
   "$defs": {
     "tag": {
       "type": "string",
-      "enum": ["dark", "light", "16color", "256color", "truecolor"]
+      "enum": ["dark", "light", "16color", "256color", "truecolor", "overlay", "base"]
     },
     "mode": {
       "type": "string",
